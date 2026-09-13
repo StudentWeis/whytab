@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Wei · 工作台",
+  "version": "0.1.1",
+  "description": "一个安静的个人新标签页：常用入口、分组导航与搜索。",
+  "chrome_url_overrides": { "newtab": "index.html" },
+  "permissions": ["tabs"],
+  "background": { "service_worker": "startup.js" }
+}
