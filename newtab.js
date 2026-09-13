@@ -1,4 +1,10 @@
 const sites = globalThis.WORKSPACE_SITES;
+const icon = globalThis.workspaceIcon;
+const groupIcons = { 开发: "code-xml", AI: "sparkles", 阅读: "book-open", 日常: "calendar" };
+for (const slot of document.querySelectorAll("[data-icon]")) {
+  const graphic = icon(slot.dataset.icon);
+  if (graphic) slot.replaceChildren(graphic);
+}
 const groupNames = [...new Set(sites.map((site) => site.group))];
 const query = document.querySelector("#query");
 const engine = document.querySelector("#engine");
@@ -34,12 +40,25 @@ function siteLink(site, favorite = false) {
   const link = element("a", favorite ? "favorite" : "site-row");
   link.href = site.url;
   link.title = `${site.name} · ${new URL(site.url).hostname}`;
-  const icon = element("span", `site-icon ${site.color}`, site.icon);
-  icon.setAttribute("aria-hidden", "true");
-  link.append(icon);
+  const badge = element("span", `site-icon ${site.color}`);
+  const image = element("img", "favicon");
+  image.alt = "";
+  image.referrerPolicy = "no-referrer";
+  image.width = 24;
+  image.height = 24;
+  image.addEventListener("error", () => badge.replaceChildren(icon("globe")), { once: true });
+  image.src = site.icon;
+  badge.append(image);
+  badge.setAttribute("aria-hidden", "true");
+  link.append(badge);
   const label = favorite ? link : element("span");
   label.append(element("strong", "", site.name), element("small", "", site.description));
   if (!favorite) link.append(label);
+  if (favorite) {
+    const arrow = icon("arrow-up-right");
+    arrow.classList.add("link-arrow");
+    link.append(arrow);
+  }
   return link;
 }
 
@@ -82,6 +101,8 @@ function render() {
       element("h3", "", name),
       element("span", "", String(members.length).padStart(2, "0")),
     );
+    const graphic = icon(groupIcons[name]);
+    if (graphic) heading.querySelector("h3").prepend(graphic);
     section.append(heading, ...members.map((site) => siteLink(site)));
     groups.append(section);
   }
@@ -137,18 +158,6 @@ function updateDate() {
     day: "numeric",
     weekday: "long",
   }).format(now);
-  const hour = now.getHours();
-  const greeting =
-    hour < 6
-      ? "夜深了，慢慢来。"
-      : hour < 11
-        ? "早上好，开始新的一天。"
-        : hour < 14
-          ? "中午好，留一点从容。"
-          : hour < 18
-            ? "下午好，继续好想法。"
-            : "晚上好，享受自己的时间。";
-  document.querySelector("#greeting").textContent = greeting;
 }
 updateDate();
 setInterval(updateDate, 60_000);

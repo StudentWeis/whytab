@@ -20,7 +20,9 @@
 
 ## 调整
 
-- `sites.js`：网站、分组、图标文字和常用入口（`pinned`）；当前内容为试用示例。
+- `sites.js`：网站、分组、图标 URL和常用入口（`pinned`）；当前内容为试用示例。
+- 品牌图标直接引用 [Simple Icons CDN](https://github.com/simple-icons/simple-icons#cdn-with-colors)，URL 中指定浅色与深色配色。ChatGPT、少数派引用官方图标地址；加载失败时显示通用图标。
+- `icons.js`：界面图标引用 [Lucide](https://lucide.dev/guide/static) 的 `lucide-static@1.45.0` CDN SVG，通过 CSS mask 跟随文字颜色，不加载远程 JavaScript。
 - `style.css`：布局与明暗配色，默认跟随系统。
 - `newtab.js`：筛选、搜索、日期和键盘交互。
 

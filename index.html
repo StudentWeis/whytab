@@ -7,87 +7,64 @@
     <title>工作台</title>
     <link rel="stylesheet" href="style.css" />
     <script src="sites.js" defer></script>
+    <script src="icons.js" defer></script>
     <script src="newtab.js" defer></script>
   </head>
   <body>
     <div class="workspace">
       <header class="topbar">
         <a class="brand" href="index.html" aria-label="工作台首页"
-          ><span class="brand-mark">w.</span><span>工作台 <small>WORKSPACE</small></span></a
+          ><span data-icon="grid-2x2"></span>工作台</a
         >
-        <span class="local-badge"><span></span>留一点空间，给想做的事</span>
+        <span id="date" class="date"></span>
       </header>
       <main>
-        <section class="intro" aria-labelledby="greeting">
-          <div>
-            <p id="date" class="eyebrow"></p>
-            <h1 id="greeting">从这里，开始。</h1>
-            <p class="subtitle">常用的，都在手边。</p>
-          </div>
-          <div class="intro-note" aria-hidden="true">
-            <span class="orbit">✳</span><span>MAKE ROOM<br />FOR GOOD IDEAS.</span>
-          </div>
-        </section>
         <form id="search-form" class="search" role="search">
-          <svg
-            class="search-icon"
-            width="21"
-            height="21"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            aria-hidden="true"
-          >
-            <circle cx="10.5" cy="10.5" r="6.5" />
-            <path d="m16 16 5 5" />
-          </svg>
+          <span class="search-icon" data-icon="search"></span>
           <label class="sr-only" for="query">筛选导航或搜索网页</label>
           <input
             id="query"
             type="search"
-            placeholder="找一个网站，或搜索点什么…"
+            placeholder="筛选网站或搜索网页"
             autocomplete="off"
             spellcheck="false"
             aria-describedby="search-help"
           />
           <kbd class="search-shortcut">/</kbd>
           <label class="sr-only" for="engine">搜索引擎</label>
+          <span class="engine-icon" data-icon="globe"></span>
           <select id="engine">
             <option value="google">Google</option>
             <option value="bing">Bing</option>
             <option value="duckduckgo">DuckDuckGo</option>
           </select>
-          <button class="search-submit" type="submit" aria-label="搜索网页">↗</button>
+          <button class="search-submit" type="submit" aria-label="搜索网页">
+            <span data-icon="arrow-up-right"></span>
+          </button>
         </form>
         <div class="search-meta">
-          <span id="search-help">输入筛选入口 · 回车搜索网页 · ↓ 选择网站</span
+          <span id="search-help">输入筛选入口 · 回车搜索网页 · ↓ 选择网站 · Esc 清空</span
           ><span id="result-status" role="status" aria-live="polite"></span>
         </div>
         <section id="favorites-section" aria-labelledby="favorites-title">
           <div class="section-heading">
-            <h2 id="favorites-title">常用入口</h2>
-            <span class="section-caption">每一天的起点</span>
+            <h2 id="favorites-title"><span data-icon="star"></span>常用入口</h2>
           </div>
           <div id="favorites" class="favorites"></div>
         </section>
         <section class="navigation" aria-labelledby="navigation-title">
           <div class="section-heading navigation-heading">
-            <h2 id="navigation-title">我的导航</h2>
+            <h2 id="navigation-title"><span data-icon="compass"></span>我的导航</h2>
             <div id="filters" class="filters" role="group" aria-label="筛选导航分组"></div>
           </div>
           <div id="groups" class="groups"></div>
           <div id="empty" class="empty" hidden>
-            <span>⌕</span>
-            <h3>还没有这个入口</h3>
+            <span data-icon="search-x"></span>
+            <h3>没有匹配的网站</h3>
             <p>换个关键词，或按回车搜索网页。</p>
           </div>
         </section>
       </main>
-      <footer>
-        <span>少一点寻找，多一点专注。</span
-        ><span><kbd>/</kbd> 搜索 <i>·</i> <kbd>↓</kbd> 选择 <i>·</i> <kbd>Esc</kbd> 清空</span>
-      </footer>
     </div>
   </body>
 </html>
