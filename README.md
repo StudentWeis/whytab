@@ -2,16 +2,20 @@
 
 本地新标签页扩展。直接打开 `index.html` 可预览外观和交互；替换新标签页需加载扩展。
 
-## 试用
+## 接入
+
+运行 `make apply CONFIGS=chromium`，将扩展链接到固定目录：
+
+- macOS：`~/Library/Application Support/wei-tools/chromium/newtab`
+- Linux：`${XDG_DATA_HOME:-~/.local/share}/wei-tools/chromium/newtab`
+
+首次接入时：
 
 1. 在 Chromium 打开 `chrome://extensions`，开启开发者模式。
-2. 点击「加载已解压的扩展程序」，选择本目录 `config/chromium/newtab`。
+2. 点击「加载已解压的扩展程序」，选择上述目录。
 3. 新建标签页；若浏览器询问是否保留新标签页变更，选择保留。
 
-禁用或移除此扩展即可恢复原来的新标签页。
-
-本机已通过 `~/.config/chromium-flags.conf` 的 `--load-extension` 加载此目录。
-改动扩展后完全退出并重新打开 Chromium 即可重新加载。
+Chromium 会在当前用户配置中保留这项扩展。以后运行 `make apply` 会更新链接；修改扩展后在扩展管理页重新加载即可。禁用或移除此扩展可恢复原来的新标签页。
 
 命令行加载扩展时，首个启动页可能早于扩展注册。`startup.js` 在启动和安装时
 将已经打开的原生新标签页切到工作台，不修改其他网页或恢复会话。
