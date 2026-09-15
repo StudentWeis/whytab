@@ -1,9 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Wei · 工作台",
-  "version": "0.1.1",
-  "description": "一个安静的个人新标签页：常用入口、分组导航与搜索。",
-  "chrome_url_overrides": { "newtab": "index.html" },
-  "permissions": ["tabs"],
-  "background": { "service_worker": "startup.js" }
+  "version": "0.3.0",
+  "description": "可整理的个人书签主页：文件夹、搜索、随手收藏与外观定制。",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "permissions": ["tabs", "storage", "search"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "optional_permissions": ["bookmarks"],
+  "optional_host_permissions": ["https://suggestqueries.google.com/*"],
+  "action": {
+    "default_title": "收藏到工作台",
+    "default_popup": "popup.html"
+  }
 }

@@ -1,4 +1,4 @@
-// 修改此文件维护导航；pinned 为 true 的站点同时显示在常用入口中。
+// 首次使用的默认导航；页面管理模式保存后以浏览器本地数据为准。
 globalThis.WORKSPACE_SITES = [
   {
     name: "GitHub",

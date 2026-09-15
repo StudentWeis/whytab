@@ -7,64 +7,99 @@
     <title>工作台</title>
     <link rel="stylesheet" href="style.css" />
     <script src="sites.js" defer></script>
+    <script src="store.js" defer></script>
+    <script src="model.js" defer></script>
+    <script src="client.js" defer></script>
     <script src="icons.js" defer></script>
+    <script src="effects.js" defer></script>
     <script src="newtab.js" defer></script>
+    <script src="panels.js" defer></script>
   </head>
   <body>
+    <div id="background" aria-hidden="true"></div>
+    <canvas id="effects" aria-hidden="true"></canvas>
     <div class="workspace">
       <header class="topbar">
-        <a class="brand" href="index.html" aria-label="工作台首页"
-          ><span data-icon="grid-2x2"></span>工作台</a
-        >
-        <span id="date" class="date"></span>
+        <a class="brand" href="index.html"><span data-icon="grid-2x2"></span>工作台</a>
+        <div class="topbar-actions">
+          <span id="date" class="date"></span>
+          <button id="import" class="action" type="button">导入书签</button>
+          <button id="appearance" class="action" type="button">外观</button>
+          <button id="trash" class="action" type="button">回收站</button>
+          <button id="manage" class="action" type="button" aria-pressed="false">整理</button>
+        </div>
       </header>
       <main>
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
         <form id="search-form" class="search" role="search">
-          <span class="search-icon" data-icon="search"></span>
-          <label class="sr-only" for="query">筛选导航或搜索网页</label>
+          <span data-icon="search"></span>
+          <label class="sr-only" for="query">搜索收藏或网页</label>
           <input
             id="query"
             type="search"
-            placeholder="筛选网站或搜索网页"
+            placeholder="搜索收藏，或按回车搜索网页"
             autocomplete="off"
             spellcheck="false"
             aria-describedby="search-help"
           />
-          <kbd class="search-shortcut">/</kbd>
-          <label class="sr-only" for="engine">搜索引擎</label>
-          <span class="engine-icon" data-icon="globe"></span>
+          <label class="sr-only" for="engine">网页搜索引擎</label>
           <select id="engine">
+            <option value="browser">跟随浏览器</option>
             <option value="google">Google</option>
             <option value="bing">Bing</option>
             <option value="duckduckgo">DuckDuckGo</option>
           </select>
-          <button class="search-submit" type="submit" aria-label="搜索网页">
-            <span data-icon="arrow-up-right"></span>
-          </button>
+          <button class="action primary" type="submit">搜索</button>
         </form>
         <div class="search-meta">
-          <span id="search-help">输入筛选入口 · 回车搜索网页 · ↓ 选择网站 · Esc 清空</span
-          ><span id="result-status" role="status" aria-live="polite"></span>
+          <span id="search-help">/ 聚焦 · ↓↑ 选择 · Enter 打开 · Esc 返回</span>
+          <label id="scope-label" hidden
+            >范围
+            <select id="search-scope">
+              <option value="folder">当前文件夹</option>
+              <option value="all">全部收藏</option>
+            </select></label
+          >
+          <span id="result-count"></span>
         </div>
-        <section id="favorites-section" aria-labelledby="favorites-title">
-          <div class="section-heading">
-            <h2 id="favorites-title"><span data-icon="star"></span>常用入口</h2>
-          </div>
-          <div id="favorites" class="favorites"></div>
+        <div id="suggestions" class="suggestions" aria-label="在线搜索联想" hidden></div>
+        <section id="favorites-section" aria-labelledby="favorites-title" hidden>
+          <div class="section-heading"><h2 id="favorites-title">常用入口</h2></div>
+          <div id="favorites" class="cards favorites"></div>
         </section>
-        <section class="navigation" aria-labelledby="navigation-title">
-          <div class="section-heading navigation-heading">
-            <h2 id="navigation-title"><span data-icon="compass"></span>我的导航</h2>
-            <div id="filters" class="filters" role="group" aria-label="筛选导航分组"></div>
+        <section class="navigation" aria-label="我的收藏">
+          <div class="section-heading">
+            <nav id="breadcrumbs" aria-label="文件夹路径"></nav>
+            <div class="topbar-actions">
+              <button id="add-site" class="action" type="button">＋ 网站</button>
+              <button id="add-folder" class="action" type="button">＋ 文件夹</button>
+            </div>
           </div>
-          <div id="groups" class="groups"></div>
-          <div id="empty" class="empty" hidden>
-            <span data-icon="search-x"></span>
-            <h3>没有匹配的网站</h3>
-            <p>换个关键词，或按回车搜索网页。</p>
+          <div id="organize" class="organize" hidden>
+            <span id="selection-count">未选择</span>
+            <button id="select-all" class="action" type="button">全选</button>
+            <button id="clear-selection" class="action" type="button">取消选择</button>
+            <button id="batch-move" class="action" type="button" data-selection>移入文件夹</button>
+            <button id="batch-group" class="action" type="button" data-selection>成组</button>
+            <label
+              >尺寸
+              <select id="batch-size" data-selection>
+                <option value="">调整尺寸</option>
+                <option value="small">小</option>
+                <option value="medium">中</option>
+                <option value="large">大</option>
+              </select></label
+            >
+            <button id="batch-delete" class="action danger" type="button" data-selection>
+              删除
+            </button>
+            <small>拖动卡片边缘排序，拖到文件夹中央移入。</small>
           </div>
+          <div id="cards" class="cards"></div>
+          <p id="empty" class="empty" hidden>这里还没有收藏，点击「＋ 网站」添加。</p>
         </section>
       </main>
     </div>
+    <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
   </body>
 </html>
