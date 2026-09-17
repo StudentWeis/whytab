@@ -7,9 +7,7 @@ let state;
 async function load() {
   state = await client.request({ type: "load" });
   if (!state) {
-    const legacy = globalThis.workspaceStore
-      .create(localStorage, globalThis.WORKSPACE_SITES)
-      .read();
+    const legacy = globalThis.workspaceStore.read(localStorage, globalThis.WORKSPACE_SITES);
     state = await client.request({
       type: "load",
       legacy,

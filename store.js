@@ -1,4 +1,4 @@
-// 本地入口数据；默认列表仅在尚未保存时使用。
+// 只读迁移旧入口数据；默认列表仅在旧数据不存在时使用。
 globalThis.workspaceStore = (() => {
   const key = "wei-workspace-sites-v1";
   const colors = ["ink", "green", "clay", "red", "blue"];
@@ -26,27 +26,11 @@ globalThis.workspaceStore = (() => {
     };
   }
 
-  function create(storage, defaults) {
-    let snapshot;
-    function read() {
-      const raw = storage.getItem(key);
-      const data = raw === null ? defaults : JSON.parse(raw);
-      if (!Array.isArray(data)) throw new Error("入口数据格式不正确。");
-      const sites = data.map(normalize);
-      snapshot = raw;
-      return sites;
-    }
-    function save(sites) {
-      if (snapshot === undefined) throw new Error("请先重新加载入口数据。");
-      if (storage.getItem(key) !== snapshot)
-        throw new Error("其他标签页已修改入口，请刷新后重试。");
-      const data = sites.map(normalize);
-      const raw = JSON.stringify(data);
-      storage.setItem(key, raw);
-      snapshot = raw;
-      return data;
-    }
-    return { read, save };
+  function read(storage, defaults) {
+    const raw = storage.getItem(key);
+    const data = raw === null ? defaults : JSON.parse(raw);
+    if (!Array.isArray(data)) throw new Error("入口数据格式不正确。");
+    return data.map(normalize);
   }
-  return { key, normalize, create };
+  return { key, read };
 })();

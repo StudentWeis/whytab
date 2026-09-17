@@ -3,8 +3,9 @@ const { test } = require("node:test");
 const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
-function backend() {
-  const values = {};
+function backend(initial = {}) {
+  const values = structuredClone(initial);
+  let writes = 0;
   let listener,
     fail = false;
   const context = vm.createContext({
@@ -24,9 +25,10 @@ function backend() {
       storage: {
         local: {
           async get(key) {
-            return structuredClone({ [key]: values[key] });
+            return structuredClone(Object.hasOwn(values, key) ? { [key]: values[key] } : {});
           },
           async set(patch) {
+            writes++;
             if (fail) throw new Error("quota");
             Object.assign(values, structuredClone(patch));
           },
@@ -42,6 +44,8 @@ function backend() {
       );
   vm.runInContext(fs.readFileSync(path.join(__dirname, "background.js"), "utf8"), context);
   return {
+    snapshot: () => structuredClone(values),
+    writes: () => writes,
     request: (message) =>
       new Promise((resolve) => listener({ workspace: true, ...message }, { id: "test" }, resolve)),
     fail: (value) => {
@@ -65,6 +69,42 @@ test("后台串行处理并发修改，拒绝旧版本；重启读取不重新�
   assert.match(results.find((item) => !item.ok).error, /其他页面/);
   const again = await worker.request({ type: "load", legacy: [] });
   assert.equal(again.state.nodes.length, 1);
+});
+
+test("仅在存储键不存在时迁移，缺失数据的只读加载不写入", async () => {
+  const worker = backend();
+  const empty = await worker.request({ type: "load" });
+  assert.equal(empty.ok, true);
+  assert.equal(empty.state, null);
+  assert.equal(worker.writes(), 0);
+  const migrated = await worker.request({ type: "load", legacy: [] });
+  assert.equal(migrated.ok, true);
+  assert.equal(migrated.state.nodes.length, 0);
+  assert.equal(worker.writes(), 1);
+  assert.equal((await worker.request({ type: "load", legacy: [] })).ok, true);
+  assert.equal(worker.writes(), 1);
+});
+
+test("已存在的损坏数据拒绝加载、迁移和修改，保持原值且不尝试写入", async () => {
+  for (const value of [false, 0, "", null, undefined, {}, []]) {
+    const initial = { "wei-workspace-v2": value };
+    const worker = backend(initial);
+    for (const message of [
+      { type: "load" },
+      { type: "load", legacy: [] },
+      {
+        type: "mutate",
+        revision: 0,
+        command: { type: "add", node: { type: "folder", name: "folder" } },
+      },
+    ]) {
+      const result = await worker.request(message);
+      assert.equal(result.ok, false);
+      assert.match(result.error, /数据损坏/);
+      assert.equal(worker.writes(), 0);
+      assert.deepEqual(worker.snapshot(), initial);
+    }
+  }
 });
 
 test("后台写入失败不报告成功，旧数据完整保留且可以重试", async () => {

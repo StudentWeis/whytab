@@ -5,10 +5,11 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (!message?.workspace || sender.id !== chrome.runtime.id) return;
   const task = queue.then(async () => {
     const W = globalThis.Workspace;
-    let state = (await chrome.storage.local.get(W.key))[W.key] ?? null;
-    if (state) W.validate(state);
+    const stored = await chrome.storage.local.get(W.key);
+    const exists = Object.hasOwn(stored, W.key);
+    let state = exists ? W.validate(stored[W.key]) : null;
     if (message.type === "load") {
-      if (!state && message.legacy) {
+      if (!exists && message.legacy) {
         state = W.migrate(message.legacy, message.engine);
         await chrome.storage.local.set({ [W.key]: state });
       }
