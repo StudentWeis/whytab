@@ -1,6 +1,6 @@
-const assert = require("node:assert/strict");
-const { test } = require("node:test");
-require("./store.js");
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import "./store.js";
 const { read, key } = globalThis.workspaceStore;
 const original = { name: "示例", group: "开发", url: "https://example.com", pinned: true };
 

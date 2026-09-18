@@ -1,3 +1,4 @@
+import { createElement } from "react";
 // Lucide 1.8.0 (ISC)，仅保留工作台使用的四个图标，离线可用。
 // 许可见 LICENSE-lucide.txt。
 const workspaceIconShapes = {
@@ -72,26 +73,22 @@ const workspaceIconShapes = {
     ],
   ],
 };
-globalThis.workspaceIcon = (name) => {
-  const shapes = workspaceIconShapes[name];
-  if (!shapes) return null;
-  const ns = "http://www.w3.org/2000/svg";
-  const icon = document.createElementNS(ns, "svg");
-  const attributes = {
-    class: "icon",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    "stroke-width": "1.8",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "aria-hidden": "true",
-  };
-  for (const [name, value] of Object.entries(attributes)) icon.setAttribute(name, value);
-  for (const [tag, attributes] of shapes) {
-    const node = document.createElementNS(ns, tag);
-    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-    icon.append(node);
-  }
-  return icon;
-};
+
+export function Icon({ name }: { name: keyof typeof workspaceIconShapes }) {
+  return (
+    <svg
+      className="icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {workspaceIconShapes[name].map(([tag, attributes], index) =>
+        createElement(tag as string, { ...(attributes as Record<string, string>), key: index }),
+      )}
+    </svg>
+  );
+}

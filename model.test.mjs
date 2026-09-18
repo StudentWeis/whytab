@@ -1,6 +1,6 @@
-const assert = require("node:assert/strict");
-const { test } = require("node:test");
-require("./model.js");
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import "./model.js";
 const W = globalThis.Workspace;
 const old = [
   { name: "Alpha", group: "开发", url: "https://alpha.example", pinned: true },

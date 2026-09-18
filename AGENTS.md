@@ -13,7 +13,15 @@
 
 ## 验证
 
-- 数据与后台：`node --test config/chromium/newtab/store.test.cjs config/chromium/newtab/model.test.cjs config/chromium/newtab/background.test.cjs`，无额外依赖。
-- 浏览器：`node --test config/chromium/newtab/browser.test.cjs`，需 Playwright、Chromium，路径与截图参数见该文件；用临时配置，不连日常浏览器。HTML 预览不能验证扩展 API。
+- 单元测试：根目录运行 `npm run test:newtab`；持续监听用 `npm run test:newtab:watch`；已纳入 `npm test` 和 `make test-all`。Vitest 复用 Vite 配置，数据与后台测试运行在 Node 环境，React Hook 测试通过 jsdom 和 React Testing Library 运行。
+- 类型与构建：根目录运行 `npm run newtab:build`；开发预览用 `npm run newtab:dev`，构建预览用 `npm run newtab:preview`。HTML 预览不能验证扩展 API。
+- 浏览器：`npm run test:newtab:browser`，需 `agent-browser`、Chromium；可用 `WORKSPACE_CHROMIUM` 覆盖浏览器路径，`WORKSPACE_SCREENSHOT` 指定截图。使用独立临时配置，不连接日常浏览器。
 - 浏览器测试加载真实扩展，但权限许可／拒绝、书签来源、当前网页、网页搜索和联想用测试替身；权限接入仍须真实浏览器验证。
 - 联想改动覆盖开关、失败和过期响应；动效改动覆盖系统减少动态效果。
+- 安装测试用临时 `WORKSPACE_BUILD_DIR` 与目标目录，不依赖仓库已有 dist；实际构建产物由浏览器测试加载验证。
+
+## 决策
+
+- 界面使用 React、Vite、TypeScript，复用仓库根 package.json、锁文件与 node_modules；TypeScript 严格检查独立于 Vite 转译。纯数据模型、迁移和后台队列仍共用原 JavaScript 模块，`types.ts` 声明前端接口。
+- 构建输出到忽略的 `dist/`，只加载本地脚本；安装器逐文件链接构建产物，浏览器加载目录保持稳定。使用 `make chromium-newtab` 构建并安装，旧源码链接首次迁移用 `CONFIG_ARGS=--backup` 显式备份；之后在扩展页重新加载。
+- 表单保存使用打开时的 revision；订阅更新不能改写编辑基准。React effect 必须清理存储监听、异步请求及动画，兼容开发模式 StrictMode。

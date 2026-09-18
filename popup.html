@@ -3,28 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>收藏到工作台</title>
-    <link rel="stylesheet" href="style.css" />
-    <script src="sites.js" defer></script>
-    <script src="store.js" defer></script>
-    <script src="model.js" defer></script>
-    <script src="client.js" defer></script>
-    <script src="popup.js" defer></script>
   </head>
   <body class="popup">
-    <form id="collect" class="editor">
-      <h2>收藏到工作台</h2>
-      <p id="popup-status" role="status">正在读取当前网页…</p>
-      <label>名称<input name="name" required /></label>
-      <label>网址<input name="url" type="url" required /></label>
-      <label
-        >文件夹<select name="parentId">
-          <option value="">首页</option>
-        </select></label
-      >
-      <label class="checkbox"><input name="pinned" type="checkbox" />显示在常用入口</label>
-      <button id="save" class="action primary" type="submit" disabled>收藏</button>
-      <button id="open-workspace" class="action" type="button">打开工作台</button>
-    </form>
+    <div id="root"></div>
+    <script type="module" src="./popup.tsx"></script>
   </body>
 </html>

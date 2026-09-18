@@ -240,7 +240,7 @@ h2 {
   color: var(--muted);
   padding: 6px;
 }
-#breadcrumbs button:last-child {
+#breadcrumbs > span:last-child button {
   color: var(--ink);
   font-weight: 600;
 }

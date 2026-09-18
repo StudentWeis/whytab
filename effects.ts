@@ -1,14 +1,18 @@
+import type { Settings } from "./types";
 // 按需动画；后台和减少动态效果模式下不创建动画循环。
-globalThis.workspaceEffects = (() => {
-  const canvas = document.querySelector("#effects");
-  const context = canvas.getContext("2d");
+export function createEffects(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext("2d")!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let settings = { effect: "off", intensity: 35, accent: "#577965" };
+  let settings: Pick<Settings, "effect" | "intensity" | "accent"> = {
+    effect: "off",
+    intensity: 35,
+    accent: "#577965",
+  };
   let frame = 0,
     previous = 0,
     width = 0,
     height = 0,
-    points = [];
+    points: { x: number; y: number; r: number; speed: number; phase: number }[] = [];
   function resize() {
     width = innerWidth;
     height = innerHeight;
@@ -24,7 +28,7 @@ globalThis.workspaceEffects = (() => {
       phase: Math.random() * 10,
     }));
   }
-  function tick(time) {
+  function tick(time: number) {
     frame = requestAnimationFrame(tick);
     if (time - previous < 32) return;
     const delta = Math.min((time - previous) / 33, 2);
@@ -70,13 +74,18 @@ globalThis.workspaceEffects = (() => {
     previous = performance.now();
     frame = requestAnimationFrame(tick);
   }
-  window.addEventListener("resize", () => {
-    resize();
-  });
+  window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", restart);
   reduced.addEventListener("change", restart);
   return {
-    configure(next) {
+    dispose() {
+      cancelAnimationFrame(frame);
+      context.clearRect(0, 0, width, height);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", restart);
+      reduced.removeEventListener("change", restart);
+    },
+    configure(next: Settings) {
       if (
         next.effect === settings.effect &&
         next.intensity === settings.intensity &&
@@ -87,4 +96,4 @@ globalThis.workspaceEffects = (() => {
       restart();
     },
   };
-})();
+}

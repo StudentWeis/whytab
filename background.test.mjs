@@ -1,8 +1,8 @@
-const assert = require("node:assert/strict");
-const { test } = require("node:test");
-const vm = require("node:vm");
-const fs = require("node:fs");
-const path = require("node:path");
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import vm from "node:vm";
+import fs from "node:fs";
+import path from "node:path";
 function backend(initial = {}) {
   const values = structuredClone(initial);
   let writes = 0;
@@ -40,9 +40,12 @@ function backend(initial = {}) {
     names
       .filter((name) => name !== "startup.js")
       .forEach((name) =>
-        vm.runInContext(fs.readFileSync(path.join(__dirname, name), "utf8"), context),
+        vm.runInContext(fs.readFileSync(path.join(import.meta.dirname, name), "utf8"), context),
       );
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "background.js"), "utf8"), context);
+  vm.runInContext(
+    fs.readFileSync(path.join(import.meta.dirname, "background.js"), "utf8"),
+    context,
+  );
   return {
     snapshot: () => structuredClone(values),
     writes: () => writes,
