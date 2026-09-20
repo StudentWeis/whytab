@@ -22,6 +22,7 @@
 
 ## 决策
 
+- 扩展图标只维护 `icons/logo.svg`，PNG 尺寸由 Vite 构建时生成到忽略的 `dist/`，不在源码目录保存。
 - 界面使用 React、Vite、TypeScript，复用仓库根 package.json、锁文件与 node_modules；TypeScript 严格检查独立于 Vite 转译。纯数据模型、迁移和后台队列仍共用原 JavaScript 模块，`types.ts` 声明前端接口。
 - 构建输出到忽略的 `dist/`，只加载本地脚本；安装器逐文件链接构建产物，浏览器加载目录保持稳定。使用 `make chromium-newtab` 构建并安装，旧源码链接首次迁移用 `CONFIG_ARGS=--backup` 显式备份；之后在扩展页重新加载。
 - 表单保存使用打开时的 revision；订阅更新不能改写编辑基准。React effect 必须清理存储监听、异步请求及动画，兼容开发模式 StrictMode。
