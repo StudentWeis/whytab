@@ -89,7 +89,14 @@ test("仅在存储键不存在时迁移，缺失数据的只读加载不写入",
 });
 
 test("已存在的损坏数据拒绝加载、迁移和修改，保持原值且不尝试写入", async () => {
-  for (const value of [false, 0, "", null, undefined, {}, []]) {
+  const valid = (await backend().request({ type: "load", legacy: [] })).state;
+  const missingSettings = { ...valid };
+  delete missingSettings.settings;
+  const invalidParent = {
+    ...valid,
+    nodes: [{ id: "hidden", type: "folder", name: "Hidden", parentId: 0, size: "medium" }],
+  };
+  for (const value of [false, 0, "", null, undefined, {}, [], missingSettings, invalidParent]) {
     const initial = { "wei-workspace-v2": value };
     const worker = backend(initial);
     for (const message of [
@@ -105,7 +112,7 @@ test("已存在的损坏数据拒绝加载、迁移和修改，保持原值且�
       assert.equal(result.ok, false);
       assert.match(result.error, /数据损坏/);
       assert.equal(worker.writes(), 0);
-      assert.deepEqual(worker.snapshot(), initial);
+      assert.deepEqual(worker.snapshot(), structuredClone(initial));
     }
   }
 });

@@ -81,6 +81,19 @@ globalThis.Workspace = (() => {
       throw new Error("背景请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片。");
     return Object.fromEntries(Object.keys(defaults).map((key) => [key, result[key]]));
   }
+  function validateStoredNode(item) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item) ||
+      typeof item.id !== "string" ||
+      !item.id
+    )
+      throw new Error("工作台数据损坏，未覆盖原数据。");
+    const expected = node(item);
+    if (Object.keys(expected).some((key) => item[key] !== expected[key]))
+      throw new Error("工作台数据损坏，未覆盖原数据。");
+  }
   function validate(state) {
     if (
       state?.version !== 2 ||
@@ -91,7 +104,7 @@ globalThis.Workspace = (() => {
       throw new Error("工作台数据损坏，未覆盖原数据。");
     const ids = new Set();
     for (const item of state.nodes) {
-      node(item);
+      validateStoredNode(item);
       if (!item.id || ids.has(item.id)) throw new Error("入口 ID 重复或缺失。");
       ids.add(item.id);
     }
@@ -105,10 +118,14 @@ globalThis.Workspace = (() => {
         parent = folder.parentId;
       }
     }
-    settings(state.settings);
+    if (!state.settings || typeof state.settings !== "object" || Array.isArray(state.settings))
+      throw new Error("工作台数据损坏，未覆盖原数据。");
+    const expectedSettings = settings(state.settings);
+    if (Object.keys(defaults).some((key) => state.settings[key] !== expectedSettings[key]))
+      throw new Error("工作台数据损坏，未覆盖原数据。");
     for (const batch of state.trash) {
       if (!batch.id || !Array.isArray(batch.entries)) throw new Error("回收站数据不正确。");
-      for (const entry of batch.entries) node(entry.node);
+      for (const entry of batch.entries) validateStoredNode(entry.node);
     }
     return state;
   }

@@ -130,3 +130,22 @@ test("错误操作不改变源数据，样式参数与 URL 在写入前校验", 
   });
   assert.equal(saved.settings.theme, "dark");
 });
+
+test("损坏的已存设置和目录归属被拒绝，原数据保持不变", () => {
+  const valid = W.migrate(old);
+  assert.equal(W.validate(valid), valid);
+  const missingSettings = structuredClone(valid);
+  delete missingSettings.settings;
+  const invalidParent = structuredClone(valid);
+  find(invalidParent, "开发").parentId = 0;
+  for (const saved of [
+    missingSettings,
+    { ...valid, settings: null },
+    { ...valid, settings: {} },
+    invalidParent,
+  ]) {
+    const before = structuredClone(saved);
+    assert.throws(() => W.validate(saved), /数据损坏/);
+    assert.deepEqual(saved, before);
+  }
+});

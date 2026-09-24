@@ -1,12 +1,21 @@
-// 使用 agent-browser 和独立临时 Chromium 配置；不连接日常浏览器。
+// 使用 agent-browser 和独立临时浏览器配置；不连接日常浏览器。
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { existsSync } = require("node:fs");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const execute = promisify(execFile);
+
+// 只有 Chromium 和 Chrome for Testing 仍接受 --load-extension，品牌版 Chrome 自 137 起忽略它，
+// 加载不到扩展；因此这里只探测 Chromium，其余情况交给 agent-browser 自行查找。
+function default_browser() {
+  if (process.platform !== "darwin") return "";
+  const chromium = "/Applications/Chromium.app/Contents/MacOS/Chromium";
+  return existsSync(chromium) ? chromium : "";
+}
 
 test(
   "React 扩展完整交互：迁移、整理、搜索、外观、导入、收藏与并发",
@@ -53,9 +62,7 @@ test(
       init,
       "--json",
     ];
-    const binary =
-      process.env.WORKSPACE_CHROMIUM ||
-      (process.platform === "darwin" ? "/Applications/Chromium.app/Contents/MacOS/Chromium" : "");
+    const binary = process.env.WORKSPACE_CHROMIUM || default_browser();
     if (binary) base.push("--executable-path", binary);
     async function run(...args) {
       let output;
@@ -150,6 +157,41 @@ test(
     await run("press", "ArrowDown");
     assert.equal(await evaluate("return document.activeElement.href;"), "https://alpha.example/");
     await run("press", "Escape");
+    await fill("#query", "测试目录");
+    assert.equal(
+      await evaluate("return document.querySelector('#cards .tile.featured strong').textContent;"),
+      "测试目录",
+    );
+    await run("press", "Enter");
+    assert.equal(
+      await evaluate(
+        "return document.querySelector('#breadcrumbs > span:last-child button').textContent;",
+      ),
+      "测试目录",
+    );
+    await run("press", "Escape");
+    await run("press", "f");
+    const folderHint = await evaluate(
+      "return [...document.querySelectorAll('#cards .tile')].find(item => item.querySelector('strong').textContent === '测试目录').querySelector('.key-hint').textContent;",
+    );
+    for (const key of folderHint) await run("press", key);
+    assert.equal(
+      await evaluate(
+        "return document.querySelector('#breadcrumbs > span:last-child button').textContent;",
+      ),
+      "测试目录",
+    );
+    await run("press", "Escape");
+    await run("press", "?");
+    assert.ok(await evaluate("return !!document.querySelector('.keys-panel');"));
+    await run("press", "Escape");
+    await run("press", "f");
+    assert.ok(await evaluate("return !!document.querySelector('.key-hint');"));
+    await click("#query");
+    await run("press", "a");
+    assert.equal(await evaluate("return document.querySelector('#query').value;"), "a");
+    assert.equal(await evaluate("return document.querySelector('.key-hint');"), null);
+    await fill("#query", "");
     await click("#add-site");
     await run("press", "Escape");
     await wait("!document.querySelector('dialog[open]')");
@@ -210,6 +252,9 @@ test(
     await run("press", "Enter");
     await wait("window.searchCall?.text === '测试搜索'");
     assert.equal(await evaluate("return searchCall.disposition;"), "CURRENT_TAB");
+    await fill("#query", "网页按钮");
+    await click(".web-search");
+    await wait("searchCall.text === '网页按钮'");
     assert.equal(await evaluate("return suggestionCalls.length;"), 0);
     await click("#appearance");
     await select('[name="suggestions"]', "google");

@@ -13,6 +13,8 @@ import { W, errorMessage } from "./runtime";
 import type { Command, Engine, Entry, Settings, Size } from "./types";
 import "./style.css";
 
+const hintKeys = "asdfghjklqwertyuiopzxcvbnm";
+
 function Workbench() {
   const { state, error, pending, mutate } = useWorkspace();
   const [folder, setFolder] = useState<string | null>(null);
@@ -20,6 +22,8 @@ function Workbench() {
     ? folder
     : null;
   const [query, setQuery] = useState("");
+  const [hint, setHint] = useState<string | null>(null);
+  const [showKeys, setShowKeys] = useState(false);
   const [scope, setScope] = useState("folder");
   const [managing, setManaging] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
@@ -47,10 +51,12 @@ function Workbench() {
     setFolder(id);
     setSelection([]);
     setQuery("");
+    setHint(null);
   }
   function changeQuery(value: string) {
     setQuery(value);
     setSelection([]);
+    setHint(null);
   }
   function closeDialog() {
     setDialog(null);
@@ -71,6 +77,10 @@ function Workbench() {
     void searchWeb(term, state?.settings.engine ?? "browser").catch((error) =>
       setNotice({ text: `搜索未完成：${errorMessage(error)}` }),
     );
+  }
+  function open(item: Entry) {
+    if (item.type === "folder") navigate(item.id);
+    else window.location.assign(item.url);
   }
   function edit(item?: Entry, type: "site" | "folder" = "site") {
     if (state)
@@ -105,21 +115,70 @@ function Workbench() {
         return;
       const target = event.target as HTMLElement;
       const editing = /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable;
+      if (hint !== null) {
+        if (editing) {
+          setHint(null);
+          return;
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setHint(null);
+        } else if (/^[a-z]$/i.test(event.key)) {
+          event.preventDefault();
+          const next = hint + event.key.toLowerCase();
+          const match = hintTargets.find((item) => item.key === next);
+          if (match) open(match.item);
+          else if (hintTargets.some((item) => item.key.startsWith(next))) setHint(next);
+          else setHint("");
+          if (match) setHint(null);
+        }
+        return;
+      }
+      if (!editing && event.key === "?") {
+        event.preventDefault();
+        setShowKeys((previous) => !previous);
+        return;
+      }
+      if (!editing && !query && !managing && event.key.toLowerCase() === "f") {
+        if (hintTargets.length) {
+          event.preventDefault();
+          setHint("");
+        }
+        return;
+      }
       if (event.key === "/" && !editing) {
         event.preventDefault();
         input.current?.focus();
+        return;
       }
       if (event.key === "Escape") {
-        if (query) {
+        if (showKeys) setShowKeys(false);
+        else if (query) {
           changeQuery("");
           input.current?.focus();
         } else if (selected.length) setSelection([]);
-        else if (folderId)
+        else if (folderId) {
           navigate(state.nodes.find((item) => item.id === folderId)?.parentId ?? null);
+          input.current?.blur();
+        }
+        return;
+      }
+      if (event.key === "Backspace" && !editing && folderId) {
+        event.preventDefault();
+        navigate(state.nodes.find((item) => item.id === folderId)?.parentId ?? null);
+        return;
       }
       if (!["ArrowDown", "ArrowUp"].includes(event.key) || (editing && target !== input.current))
         return;
-      const links = [...document.querySelectorAll<HTMLElement>(".result")];
+      const links = query.trim()
+        ? [
+            ...document.querySelectorAll<HTMLElement>("#cards .result"),
+            ...document.querySelectorAll<HTMLElement>("#suggestions .result"),
+          ]
+        : [
+            ...document.querySelectorAll<HTMLElement>("#favorites .result"),
+            ...document.querySelectorAll<HTMLElement>("#cards .result"),
+          ];
       const index = links.indexOf(document.activeElement as HTMLElement);
       if (!links.length || (index < 0 && target !== input.current)) return;
       event.preventDefault();
@@ -133,7 +192,7 @@ function Workbench() {
     }
     document.addEventListener("keydown", keyboard);
     return () => document.removeEventListener("keydown", keyboard);
-  }, [state, dialog, query, selected, folderId]);
+  }, [state, dialog, query, selected, folderId, hint, showKeys, managing]);
 
   const term = query.trim().toLocaleLowerCase();
   const scopeIds =
@@ -148,10 +207,36 @@ function Workbench() {
             .includes(term)
         : item.parentId === folderId,
     ) ?? [];
+  if (term)
+    visible.sort((left, right) => {
+      const rank = (item: Entry) => {
+        const name = item.name.toLocaleLowerCase();
+        const host = item.type === "site" ? new URL(item.url).hostname.toLocaleLowerCase() : "";
+        if (name === term || host === term) return 0;
+        if (name.startsWith(term)) return 1;
+        if (host.startsWith(term)) return 2;
+        if (name.includes(term)) return 3;
+        return 4;
+      };
+      return rank(left) - rank(right);
+    });
   const favorites =
     state && !folderId && !term
       ? state.nodes.filter((item) => item.type === "site" && item.pinned)
       : [];
+  const hintItems = [...favorites, ...visible];
+  const hintWidth = Math.max(
+    1,
+    Math.ceil(Math.log(Math.max(hintItems.length, 1)) / Math.log(hintKeys.length)),
+  );
+  const hintTargets = hintItems.map((item, index) => {
+    let key = "";
+    for (let digit = 0; digit < hintWidth; digit++) {
+      key = hintKeys[index % hintKeys.length] + key;
+      index = Math.floor(index / hintKeys.length);
+    }
+    return { item, key };
+  });
   function siblings(item: Entry, area: Area) {
     return state!.nodes.filter((entry) =>
       area === "favorites"
@@ -194,7 +279,7 @@ function Workbench() {
     setDragging(null);
   }
   function cards(items: Entry[], area: Area) {
-    return items.map((item) => (
+    return items.map((item, index) => (
       <Card
         key={item.id}
         item={item}
@@ -203,6 +288,8 @@ function Workbench() {
         managing={managing}
         selected={selected.includes(item.id)}
         term={term}
+        featured={!!term && area === "main" && index === 0}
+        hint={hint !== null ? hintTargets.find((target) => target.item === item)?.key : undefined}
         navigate={navigate}
         toggle={() =>
           setSelection((previous) =>
@@ -330,13 +417,28 @@ function Workbench() {
               </button>
             )}
           </div>
+          <div className="intro">
+            <div>
+              <p className="intro-label">WORKSPACE</p>
+              <h1>快速开始</h1>
+            </div>
+            <button
+              type="button"
+              className="keys-toggle"
+              aria-expanded={showKeys}
+              onClick={() => setShowKeys((previous) => !previous)}
+            >
+              <kbd>?</kbd> 快捷键
+            </button>
+          </div>
           <form
             id="search-form"
             className="search"
             role="search"
             onSubmit={(event) => {
               event.preventDefault();
-              search(query);
+              if (term && visible.length) open(visible[0]);
+              else search(query);
             }}
           >
             <Icon name="search" />
@@ -347,7 +449,8 @@ function Workbench() {
               ref={input}
               id="query"
               type="search"
-              placeholder="搜索收藏，或按回车搜索网页"
+              onFocus={() => setHint(null)}
+              placeholder="搜索网站、文件夹或网址"
               autoComplete="off"
               spellCheck={false}
               aria-describedby="search-help"
@@ -367,12 +470,17 @@ function Workbench() {
             >
               <Options choices={engines} />
             </select>
-            <button className="action primary" type="submit">
-              搜索
+            <button
+              className="action web-search"
+              type="button"
+              onClick={() => search(query)}
+              disabled={!query.trim()}
+            >
+              搜索网页 <span aria-hidden="true">↗</span>
             </button>
           </form>
           <div className="search-meta">
-            <span id="search-help">/ 聚焦 · ↓↑ 选择 · Enter 打开 · Esc 返回</span>
+            <span id="search-help">/ 搜索 · Enter 打开首项 · ↓↑ 选择 · f 快速跳转</span>
             <label id="scope-label" hidden={!folderId}>
               范围
               <select
@@ -389,6 +497,29 @@ function Workbench() {
             </label>
             <span id="result-count">{term ? `${visible.length} 个结果` : ""}</span>
           </div>
+          {showKeys && (
+            <div className="keys-panel" aria-label="快捷键说明">
+              <span>
+                <kbd>/</kbd> 搜索收藏
+              </span>
+              <span>
+                <kbd>↓</kbd>
+                <kbd>↑</kbd> 选择结果
+              </span>
+              <span>
+                <kbd>Enter</kbd> 打开
+              </span>
+              <span>
+                <kbd>f</kbd> 显示卡片按键
+              </span>
+              <span>
+                <kbd>Esc</kbd> 返回或清除
+              </span>
+              <span>
+                <kbd>⌫</kbd> 返回上级
+              </span>
+            </div>
+          )}
           <div
             id="suggestions"
             className="suggestions"

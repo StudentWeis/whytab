@@ -49,6 +49,8 @@ export function Card({
   managing,
   selected,
   term,
+  hint,
+  featured,
   navigate,
   toggle,
   edit,
@@ -67,6 +69,8 @@ export function Card({
   managing: boolean;
   selected: boolean;
   term: string;
+  hint?: string;
+  featured?: boolean;
   navigate: (id: string) => void;
   toggle: () => void;
   edit: () => void;
@@ -110,6 +114,7 @@ export function Card({
         "tile",
         managing && "organizing",
         selected && "selected",
+        featured && "featured",
         dragging?.area === area && dragging.ids.includes(item.id) && "dragging",
         drop?.id === item.id && drop.area === area && `drop-${drop.kind}`,
       ]
@@ -136,6 +141,11 @@ export function Card({
         >
           {content}
         </button>
+      )}
+      {hint && (
+        <span className="key-hint" aria-hidden="true">
+          {hint}
+        </span>
       )}
       {managing && (
         <>
