@@ -13,7 +13,7 @@
 
 ## 验证
 
-- 单元测试：根目录运行 `npm run test:newtab`；持续监听用 `npm run test:newtab:watch`；已纳入 `npm test` 和 `make test-all`。Vitest 复用 Vite 配置，数据与后台测试运行在 Node 环境，React Hook 测试通过 jsdom 和 React Testing Library 运行。
+- 单元测试：根目录运行 `npm run test:newtab`；持续监听用 `npm run test:newtab:watch`；已纳入 `npm test` 和 `make test-all`。Vite+ 内置 Vitest 复用工作台配置，数据与后台测试运行在 Node 环境，React Hook 测试通过 jsdom 和 React Testing Library 运行。
 - 类型与构建：根目录运行 `npm run newtab:build`；开发预览用 `npm run newtab:dev`，构建预览用 `npm run newtab:preview`。HTML 预览不能验证扩展 API。
 - 浏览器：`npm run test:newtab:browser`，需 `agent-browser` 和 Chromium 或 Chrome for Testing，日常用的品牌版 Chrome 不能用于本测试（原因见「决策」）；可用 `WORKSPACE_CHROMIUM` 覆盖浏览器路径，`WORKSPACE_SCREENSHOT` 指定截图。使用独立临时配置，不连接日常浏览器。
 - 浏览器测试加载真实扩展，但权限许可／拒绝、书签来源、当前网页、网页搜索和联想用测试替身；权限接入仍须真实浏览器验证。
@@ -23,7 +23,8 @@
 ## 决策
 
 - 扩展图标只维护 `icons/logo.svg`，PNG 尺寸由 Vite 构建时生成到忽略的 `dist/`，不在源码目录保存。
-- 界面使用 React、Vite、TypeScript，复用仓库根 package.json、锁文件与 node_modules；TypeScript 严格检查独立于 Vite 转译。纯数据模型、迁移和后台队列仍共用原 JavaScript 模块，`types.ts` 声明前端接口。
+- 界面使用 React、TypeScript，开发、构建和单元测试统一使用项目级 Vite+，复用仓库根 package.json、锁文件与 node_modules；TypeScript 严格检查使用 tsc，独立于构建转译，并随根目录 npm run check 执行。纯数据模型、迁移和后台队列仍共用原 JavaScript 模块，`types.ts` 声明前端接口。
+- 不使用 React Fast Refresh 插件；JSX/TSX 由 Vite+ 内置转换器处理，自动 JSX runtime 由 tsconfig 声明。
 - 构建输出到忽略的 `dist/`，只加载本地脚本；安装器逐文件链接构建产物，浏览器加载目录保持稳定。使用 `make chromium-newtab` 构建并安装，旧源码链接首次迁移用 `CONFIG_ARGS=--backup` 显式备份；之后在扩展页重新加载。
 - 表单保存使用打开时的 revision；订阅更新不能改写编辑基准。React effect 必须清理存储监听、异步请求及动画，兼容开发模式 StrictMode。
 - 浏览器测试用 Chrome for Testing，放在 `~/.agent-browser/browsers` 供 `agent-browser` 自动探测：品牌版 Chrome 自 137 起忽略 `--load-extension`，加载不到扩展。`agent-browser install` 下载超时时，改用 curl 取 `chrome-mac-arm64.zip` 再 `ditto -x -k` 解到该目录。

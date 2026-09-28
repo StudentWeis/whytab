@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test } from "vite-plus/test";
 import "./store.js";
 const { read, key } = globalThis.workspaceStore;
 const original = { name: "示例", group: "开发", url: "https://example.com", pinned: true };

@@ -11,8 +11,8 @@
     "checkJs": false,
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
-    "types": ["chrome", "node", "vite/client"]
+    "types": ["chrome", "node", "vite-plus/client"]
   },
-  "include": ["*.ts", "*.tsx", "*.mts"],
+  "include": ["*.ts", "*.tsx", "*.mts", "../../../vite.config.mts"],
   "exclude": ["dist"]
 }

@@ -114,7 +114,18 @@ test(
     });
     launched = true;
     await run("open", "chrome://newtab/");
-    await wait("document.querySelectorAll('#favorites .tile').length === 2");
+    try {
+      await wait("document.querySelectorAll('#favorites .tile').length === 2");
+    } catch (error) {
+      t.diagnostic(
+        JSON.stringify(
+          await evaluate(
+            "return { url: location.href, title: document.title, body: document.body.innerText, errors: globalThis.testErrors };",
+          ),
+        ),
+      );
+      throw error;
+    }
     await run("network", "route", "https://*", "--abort");
     await run("set", "viewport", "1200", "950");
     const first = (await run("tab", "list")).tabs.find((tab) => tab.active).tabId;

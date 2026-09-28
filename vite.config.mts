@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite-plus";
 import { Resvg } from "@resvg/resvg-js";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -14,7 +13,6 @@ export default defineConfig({
     environment: "node",
   },
   plugins: [
-    react(),
     {
       name: "workspace-extension",
       generateBundle() {
