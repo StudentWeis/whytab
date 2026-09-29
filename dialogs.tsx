@@ -407,20 +407,15 @@ function AppearanceDialog({
       </select>
     </label>
   );
-  const range = (
-    label: string,
-    key: "overlay" | "blur" | "gap" | "radius" | "opacity" | "intensity",
-    min: number,
-    max: number,
-  ) => (
+  const range = (label: string, key: keyof typeof W.ranges) => (
     <label>
       {label} · {draft[key]}
       <input
         type="range"
         name={key}
         value={draft[key]}
-        min={min}
-        max={max}
+        min={W.ranges[key][0]}
+        max={W.ranges[key][1]}
         onChange={(event) => update(key, Number(event.target.value))}
       />
     </label>
@@ -522,8 +517,8 @@ function AppearanceDialog({
       >
         移除背景图片
       </button>
-      {range("背景遮罩", "overlay", 0, 100)}
-      {range("背景模糊", "blur", 0, 24)}
+      {range("背景遮罩", "overlay")}
+      {range("背景模糊", "blur")}
       {select("搜索框", "searchStyle", [
         ["full", "完整"],
         ["simple", "简约"],
@@ -532,15 +527,15 @@ function AppearanceDialog({
         ["description", "图标与描述"],
         ["icons", "图标与名称"],
       ])}
-      {range("卡片间距", "gap", 8, 32)}
-      {range("圆角", "radius", 0, 30)}
-      {range("卡片不透明度", "opacity", 30, 100)}
+      {range("卡片间距", "gap")}
+      {range("圆角", "radius")}
+      {range("卡片不透明度", "opacity")}
       {select("动态效果", "effect", [
         ["off", "关闭"],
         ["fire", "方格燃烧"],
         ["particles", "浮游粒子"],
       ])}
-      {range("效果强度", "intensity", 5, 100)}
+      {range("效果强度", "intensity")}
       <p className="muted">后台标签页暂停动效；系统开启减少动态效果时停用动效。</p>
       {select("网页搜索", "engine", engines)}
       <label>

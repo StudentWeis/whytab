@@ -64,9 +64,15 @@ export type Command =
   | { type: "restore"; id: string }
   | { type: "import"; tree: Bookmark[]; parentId: string | null }
   | { type: "settings"; patch: Partial<Settings> };
+export type Request =
+  | { type: "load"; legacy?: LegacySite[]; engine?: string | null }
+  | { type: "mutate"; revision: number; command: Command };
+export type RangeSetting = "overlay" | "blur" | "gap" | "radius" | "opacity" | "intensity";
 export interface Model {
   key: string;
   defaults: Settings;
+  ranges: Record<RangeSetting, readonly [number, number]>;
+  request(state: State | null, message: Request): { state: State | null; write: boolean };
   url(value: string): string;
   settings(input: Partial<Settings>): Settings;
   validate(state: unknown): State;

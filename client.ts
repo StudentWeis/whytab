@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { W, readLegacy, errorMessage } from "./runtime";
-import type { Command, LegacySite, State } from "./types";
+import type { Command, Request, State } from "./types";
 
 export const extension = Boolean(globalThis.chrome?.runtime?.id);
-type Request =
-  | { type: "load"; legacy?: LegacySite[]; engine?: string | null }
-  | { type: "mutate"; revision: number; command: Command };
-
 async function request(message: Request): Promise<State | null> {
   if (extension) {
     const result = await chrome.runtime.sendMessage({ workspace: true, ...message });
@@ -15,18 +11,9 @@ async function request(message: Request): Promise<State | null> {
   }
   const execute = () => {
     const raw = localStorage.getItem(W.key);
-    let state = raw === null ? null : W.validate(JSON.parse(raw));
-    if (message.type === "load") {
-      if (!state && message.legacy) {
-        state = W.migrate(message.legacy, message.engine);
-        localStorage.setItem(W.key, JSON.stringify(state));
-      }
-    } else {
-      if (!state || state.revision !== message.revision)
-        throw new Error("数据已在其他页面更新，请关闭对话框后重试。");
-      state = W.apply(state, message.command);
-      localStorage.setItem(W.key, JSON.stringify(state));
-    }
+    const current = raw === null ? null : W.validate(JSON.parse(raw));
+    const { state, write } = W.request(current, message);
+    if (write) localStorage.setItem(W.key, JSON.stringify(state));
     return state;
   };
   return navigator.locks ? navigator.locks.request(W.key, execute) : execute();

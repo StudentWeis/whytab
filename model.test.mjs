@@ -149,3 +149,33 @@ test("损坏的已存设置和目录归属被拒绝，原数据保持不变", ()
     assert.deepEqual(saved, before);
   }
 });
+
+test("请求共用初始化与版本冲突规则，只在状态变化时要求写入", () => {
+  assert.deepEqual(W.request(null, { type: "load" }), { state: null, write: false });
+  const initialized = W.request(null, { type: "load", legacy: [], engine: "bing" });
+  assert.equal(initialized.write, true);
+  const state = initialized.state;
+  assert.equal(state.settings.engine, "bing");
+  assert.deepEqual(W.request(state, { type: "load", legacy: old }), { state, write: false });
+  const message = {
+    type: "mutate",
+    revision: state.revision,
+    command: { type: "add", node: { type: "folder", name: "new" } },
+  };
+  const next = W.request(state, message);
+  assert.equal(next.write, true);
+  assert.equal(next.state.nodes.length, 1);
+  assert.equal(state.nodes.length, 0);
+  assert.throws(() => W.request(next.state, message), /其他页面/);
+  assert.throws(() => W.request(null, message), /其他页面/);
+  assert.throws(() => W.request(state, { type: "unknown" }), /未知请求/);
+});
+
+test("外观数值范围允许端点并拒绝越界值", () => {
+  for (const [key, [min, max]] of Object.entries(W.ranges)) {
+    assert.equal(W.settings({ [key]: min })[key], min);
+    assert.equal(W.settings({ [key]: max })[key], max);
+    assert.throws(() => W.settings({ [key]: min - 1 }), /超出范围/);
+    assert.throws(() => W.settings({ [key]: max + 1 }), /超出范围/);
+  }
+});

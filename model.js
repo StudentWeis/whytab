@@ -17,6 +17,14 @@ globalThis.Workspace = (() => {
     engine: "browser",
     suggestions: "off",
   };
+  const ranges = {
+    overlay: [0, 100],
+    blur: [0, 24],
+    gap: [8, 32],
+    radius: [0, 30],
+    opacity: [30, 100],
+    intensity: [5, 100],
+  };
   const id = () => crypto.randomUUID();
   const copy = (value) => structuredClone(value);
   function url(value) {
@@ -60,14 +68,7 @@ globalThis.Workspace = (() => {
     for (const [key, allowed] of Object.entries(choices))
       if (!allowed.includes(result[key])) throw new Error("设置值不正确。");
     if (!/^#[\da-f]{6}$/i.test(result.accent)) throw new Error("主题色不正确。");
-    for (const [key, min, max] of [
-      ["overlay", 0, 100],
-      ["blur", 0, 24],
-      ["gap", 8, 32],
-      ["radius", 0, 30],
-      ["opacity", 30, 100],
-      ["intensity", 5, 100],
-    ]) {
+    for (const [key, [min, max]] of Object.entries(ranges)) {
       result[key] = Number(result[key]);
       if (!Number.isFinite(result[key]) || result[key] < min || result[key] > max)
         throw new Error("设置超出范围。");
@@ -349,9 +350,23 @@ globalThis.Workspace = (() => {
     state.revision++;
     return validate(state);
   }
+  // 存储与串行化由调用方负责，两种宿主共用迁移和版本冲突规则。
+  function request(state, message) {
+    if (message.type === "load") {
+      if (state === null && message.legacy)
+        return { state: migrate(message.legacy, message.engine), write: true };
+      return { state, write: false };
+    }
+    if (message.type !== "mutate") throw new Error("未知请求。");
+    if (!state || state.revision !== message.revision)
+      throw new Error("数据已在其他页面更新，请关闭对话框后重试。");
+    return { state: apply(state, message.command), write: true };
+  }
   return {
     key,
     defaults,
+    ranges,
+    request,
     url,
     node,
     settings,
