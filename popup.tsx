@@ -67,14 +67,14 @@ function Popup() {
             base.revision,
           );
           setBase(next);
-          setStatus("已收藏到工作台。");
+          setStatus("已收藏到 whytab。");
           setSaved(true);
         } catch (error) {
           setStatus(errorMessage(error));
         }
       }}
     >
-      <h2>收藏到工作台</h2>
+      <h2>收藏到 whytab</h2>
       <p id="popup-status" role="status">
         {error ? `无法收藏此页面：${error}` : status}
       </p>
@@ -134,7 +134,7 @@ function Popup() {
             : window.location.assign("index.html")
         }
       >
-        打开工作台
+        打开 whytab
       </button>
     </form>
   );

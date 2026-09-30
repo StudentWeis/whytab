@@ -345,7 +345,7 @@ function Workbench() {
         <header className="topbar">
           <a className="brand" href="index.html">
             <Icon name="grid-2x2" />
-            工作台
+            whytab
           </a>
           <div className="topbar-actions">
             <span id="date" className="date">

@@ -13,6 +13,6 @@
     "verbatimModuleSyntax": true,
     "types": ["chrome", "node", "vite-plus/client"]
   },
-  "include": ["*.ts", "*.tsx", "*.mts", "../../../vite.config.mts"],
+  "include": ["*.ts", "*.tsx", "*.mts"],
   "exclude": ["dist"]
 }

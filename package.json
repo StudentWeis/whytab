@@ -1,0 +1,37 @@
+{
+  "name": "whytab",
+  "version": "0.3.0",
+  "private": true,
+  "description": "个人 Chromium 新标签页：书签、搜索与随手收藏。",
+  "scripts": {
+    "dev": "vp dev",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "npm run typecheck && vp build",
+    "preview": "vp preview",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "test:browser": "npm run build && node --test browser.test.cjs",
+    "lint": "vp lint --deny-warnings .",
+    "format": "vp fmt .",
+    "check": "npm run lint && npm run typecheck && vp fmt --check ."
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/chrome": "0.3.0",
+    "@types/node": "26.6.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "jsdom": "30.1.0",
+    "typescript": "7.0.2",
+    "vite-plus": "1.0.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.0.0"
+  }
+}

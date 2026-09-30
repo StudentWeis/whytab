@@ -6,6 +6,8 @@ import { Resvg } from "@resvg/resvg-js";
 const root = fileURLToPath(new URL(".", import.meta.url));
 export default defineConfig({
   root,
+  lint: { categories: { correctness: "error" } },
+  fmt: { ignorePatterns: ["**/*.md"] },
   base: "./",
   publicDir: false,
   test: {

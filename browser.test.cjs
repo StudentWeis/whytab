@@ -329,7 +329,7 @@ test(
     const popup = (await run("tab", "list")).tabs.find((tab) => tab.active).tabId;
     await wait("!document.querySelector('#save').disabled");
     await click("#save");
-    await wait("document.querySelector('#popup-status').textContent === '已收藏到工作台。'");
+    await wait("document.querySelector('#popup-status').textContent === '已收藏到 whytab。'");
     await fill('[name="name"]', "随手收藏已改名");
     await click("#save");
     await wait("document.querySelector('#save').textContent === '已保存'");
