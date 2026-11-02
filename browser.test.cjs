@@ -58,6 +58,10 @@ test(
       path.join(temporary, "profile"),
       "--extension",
       extension,
+      // agent-browser 为扩展默认启用有窗口模式；whytab 无内容脚本，显式强制无头。
+      "--args",
+      "--headless=new",
+      "--no-webmcp",
       "--init-script",
       init,
       "--json",
@@ -72,6 +76,18 @@ test(
           maxBuffer: 4 * 1024 * 1024,
         });
       } catch (error) {
+        if (["click", "wait", "mouse"].includes(args[0])) {
+          const diagnostic = await execute(
+            "agent-browser",
+            [
+              ...base,
+              "eval",
+              "JSON.stringify({url:location.href,body:document.body.innerText,errors:globalThis.testErrors})",
+            ],
+            { timeout: 10000 },
+          ).catch(() => null);
+          if (diagnostic) t.diagnostic(diagnostic.stdout);
+        }
         throw new Error(`${args[0]}: ${error.stdout || error.stderr || error.message}`);
       }
       const result = JSON.parse(output.stdout);
@@ -86,7 +102,10 @@ test(
     const read = () =>
       evaluate("return (await chrome.storage.local.get('wei-workspace-v2'))['wei-workspace-v2'];");
     const wait = (expression) => run("wait", "--fn", `Boolean(${expression})`);
-    const click = (selector) => run("click", selector);
+    const click = async (selector) => {
+      await run("scrollintoview", selector);
+      return run("click", selector);
+    };
     const fill = (selector, value) => run("fill", selector, value);
     const select = (selector, value) => run("select", selector, value);
     const dialog = "#dialog";
@@ -114,6 +133,11 @@ test(
     });
     launched = true;
     await run("open", "chrome://newtab/");
+    assert.match(
+      await evaluate("return navigator.userAgent;"),
+      /HeadlessChrome\//,
+      "回归测试必须无头运行，禁止打开桌面窗口",
+    );
     try {
       await wait("document.querySelectorAll('#favorites .tile').length === 2");
     } catch (error) {
@@ -128,6 +152,25 @@ test(
     }
     await run("network", "route", "https://*", "--abort");
     await run("set", "viewport", "1200", "950");
+    const sampleTab = await evaluate(
+      "return await chrome.tabs.create({url: 'https://tabs.example/work', active: false});",
+    );
+    const workspaceTab = (await run("tab", "list")).tabs.find((tab) =>
+      tab.url.startsWith("chrome-extension://"),
+    );
+    await run("tab", workspaceTab.tabId);
+    await fill("#query", "tabs.example");
+    await wait("document.querySelectorAll('#open-tabs .tab-result').length === 1");
+    assert.match(
+      await evaluate("return document.querySelector('#open-tabs').textContent;"),
+      /tabs.example/,
+    );
+    await evaluate(`await chrome.tabs.remove(${sampleTab.id});`);
+    await wait("document.querySelectorAll('#open-tabs .tab-result').length === 0");
+    await run("press", "Escape");
+    await wait(
+      "document.querySelector('#query').value === '' && document.querySelectorAll('#cards .card-link').length > 0",
+    );
     const first = (await run("tab", "list")).tabs.find((tab) => tab.active).tabId;
     const url = await evaluate("return location.href;");
     const popupUrl = new URL("popup.html", url).href;
@@ -139,8 +182,15 @@ test(
     await wait("document.querySelector('#cards a[href=\"https://alpha.example/\"]')");
     const alpha = '#cards .tile:has(a[href="https://alpha.example/"])';
     const beta = '#cards .tile:has(a[href="https://beta.example/"])';
-    // 拖到前一张网站卡片，向前排序。
-    await run("drag", beta, alpha);
+    // 明确落到卡片左半侧，并在目标内移动一次，让浏览器完成 dragover 后再释放。
+    const points = await evaluate(
+      `return [${JSON.stringify(beta)}, ${JSON.stringify(alpha)}].map(selector => { const r = document.querySelector(selector).getBoundingClientRect(); return {x: Math.round(r.left + r.width * 0.3), y: Math.round(r.top + 60)}; });`,
+    );
+    await run("mouse", "move", String(points[0].x), String(points[0].y));
+    await run("mouse", "down");
+    await run("mouse", "move", String(points[1].x), String(points[1].y), "--steps", "20");
+    await run("mouse", "move", String(points[1].x + 1), String(points[1].y));
+    await run("mouse", "up");
     await wait("document.querySelector('#cards strong').textContent === 'Beta'");
     await click("#select-all");
     await select("#batch-size", "large");
@@ -181,7 +231,9 @@ test(
       "测试目录",
     );
     await run("press", "Escape");
+    await wait("document.querySelectorAll('#breadcrumbs > span').length === 1");
     await run("press", "f");
+    await wait("document.querySelector('#cards .key-hint')");
     const folderHint = await evaluate(
       "return [...document.querySelectorAll('#cards .tile')].find(item => item.querySelector('strong').textContent === '测试目录').querySelector('.key-hint').textContent;",
     );

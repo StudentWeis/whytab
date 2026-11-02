@@ -13,10 +13,19 @@ import { W, errorMessage } from "./runtime";
 import type { Command, Engine, Entry, Settings, Size } from "./types";
 import "./style.css";
 
+import { focusTab, tabGroup, useOpenTabs } from "./tabs";
+
 const hintKeys = "asdfghjklqwertyuiopzxcvbnm";
 
 function Workbench() {
   const { state, error, pending, mutate } = useWorkspace();
+  const { tabs, windowId, error: tabsError } = useOpenTabs();
+  const [view, setView] = useState("favorites");
+  const [currentWindowOnly, setCurrentWindowOnly] = useState(false);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  function switchTab(tab: chrome.tabs.Tab) {
+    void focusTab(tab).catch((error) => setNotice({ text: `切换失败：${errorMessage(error)}` }));
+  }
   const [folder, setFolder] = useState<string | null>(null);
   const folderId = state?.nodes.some((item) => item.id === folder && item.type === "folder")
     ? folder
@@ -139,7 +148,13 @@ function Workbench() {
         setShowKeys((previous) => !previous);
         return;
       }
-      if (!editing && !query && !managing && event.key.toLowerCase() === "f") {
+      if (
+        !editing &&
+        !query &&
+        view === "favorites" &&
+        !managing &&
+        event.key.toLowerCase() === "f"
+      ) {
         if (hintTargets.length) {
           event.preventDefault();
           setHint("");
@@ -172,13 +187,16 @@ function Workbench() {
         return;
       const links = query.trim()
         ? [
+            ...document.querySelectorAll<HTMLElement>("#open-tabs .result"),
             ...document.querySelectorAll<HTMLElement>("#cards .result"),
             ...document.querySelectorAll<HTMLElement>("#suggestions .result"),
           ]
-        : [
-            ...document.querySelectorAll<HTMLElement>("#favorites .result"),
-            ...document.querySelectorAll<HTMLElement>("#cards .result"),
-          ];
+        : view === "tabs"
+          ? [...document.querySelectorAll<HTMLElement>("#open-tabs .result")]
+          : [
+              ...document.querySelectorAll<HTMLElement>("#favorites .result"),
+              ...document.querySelectorAll<HTMLElement>("#cards .result"),
+            ];
       const index = links.indexOf(document.activeElement as HTMLElement);
       if (!links.length || (index < 0 && target !== input.current)) return;
       event.preventDefault();
@@ -192,9 +210,19 @@ function Workbench() {
     }
     document.addEventListener("keydown", keyboard);
     return () => document.removeEventListener("keydown", keyboard);
-  }, [state, dialog, query, selected, folderId, hint, showKeys, managing]);
+  }, [state, dialog, query, selected, folderId, hint, showKeys, managing, view, tabs]);
 
   const term = query.trim().toLocaleLowerCase();
+  const matchingTabs = tabs.filter(
+    (tab) =>
+      (!currentWindowOnly || tab.windowId === windowId) &&
+      (!term || `${tab.title ?? ""} ${tab.url ?? ""}`.toLocaleLowerCase().includes(term)),
+  );
+  const groups = new Map<string, chrome.tabs.Tab[]>();
+  matchingTabs.forEach((tab) => {
+    const host = tabGroup(tab);
+    groups.set(host, [...(groups.get(host) ?? []), tab]);
+  });
   const scopeIds =
     state && folderId && scope === "folder" ? W.descendants(state, [folderId]) : null;
   const visible =
@@ -396,6 +424,7 @@ function Workbench() {
               aria-pressed={managing}
               disabled={!state}
               onClick={() => {
+                setView("favorites");
                 setManaging(!managing);
                 setSelection([]);
               }}
@@ -419,8 +448,13 @@ function Workbench() {
           </div>
           <div className="intro">
             <div>
-              <p className="intro-label">WORKSPACE</p>
-              <h1>快速开始</h1>
+              <p className="intro-label">个人工作台</p>
+              <h1>{term ? "查找页面" : view === "tabs" ? "继续手头的事" : "快速开始"}</h1>
+              <p className="intro-description">
+                {view === "tabs"
+                  ? "按网站浏览已打开的页面，点击回到原来的位置。"
+                  : "常用网站、收藏目录和正在浏览的页面，都在这里。"}
+              </p>
             </div>
             <button
               type="button"
@@ -437,20 +471,21 @@ function Workbench() {
             role="search"
             onSubmit={(event) => {
               event.preventDefault();
-              if (term && visible.length) open(visible[0]);
+              if (term && matchingTabs.length) switchTab(matchingTabs[0]);
+              else if (term && visible.length) open(visible[0]);
               else search(query);
             }}
           >
             <Icon name="search" />
             <label className="sr-only" htmlFor="query">
-              搜索收藏或网页
+              搜索标签页、收藏或网页
             </label>
             <input
               ref={input}
               id="query"
               type="search"
               onFocus={() => setHint(null)}
-              placeholder="搜索网站、文件夹或网址"
+              placeholder="搜索标签页、收藏或网址"
               autoComplete="off"
               spellCheck={false}
               aria-describedby="search-help"
@@ -480,7 +515,10 @@ function Workbench() {
             </button>
           </form>
           <div className="search-meta">
-            <span id="search-help">/ 搜索 · Enter 打开首项 · ↓↑ 选择 · f 快速跳转</span>
+            <span id="search-help">
+              / 搜索 · Enter {term && matchingTabs.length ? "切回首个标签页" : "打开首项"} · ↓↑ 选择
+              · f 快速跳转
+            </span>
             <label id="scope-label" hidden={!folderId}>
               范围
               <select
@@ -495,7 +533,9 @@ function Workbench() {
                 <option value="all">全部收藏</option>
               </select>
             </label>
-            <span id="result-count">{term ? `${visible.length} 个结果` : ""}</span>
+            <span id="result-count">
+              {term ? `${matchingTabs.length} 个标签页 · ${visible.length} 个收藏` : ""}
+            </span>
           </div>
           {showKeys && (
             <div className="keys-panel" aria-label="快捷键说明">
@@ -537,19 +577,144 @@ function Workbench() {
               </button>
             ))}
           </div>
+          <div className="view-bar" aria-label="内容视图">
+            <div className="view-switch" role="group" aria-label="切换内容视图">
+              <button
+                type="button"
+                className="action"
+                aria-pressed={view === "favorites"}
+                onClick={() => {
+                  setView("favorites");
+                  setHint(null);
+                }}
+              >
+                <Icon name="folder" /> 收藏
+              </button>
+              <button
+                type="button"
+                className="action"
+                aria-pressed={view === "tabs"}
+                onClick={() => {
+                  setView("tabs");
+                  setHint(null);
+                }}
+              >
+                <Icon name="grid-2x2" /> 已打开 <span className="count-badge">{tabs.length}</span>
+              </button>
+            </div>
+            <span className="view-summary">
+              {term
+                ? "搜索全部内容"
+                : view === "tabs"
+                  ? `${new Set(tabs.map(tabGroup)).size} 个网站 · ${new Set(tabs.map((tab) => tab.windowId)).size} 个窗口`
+                  : `${state?.nodes.filter((item) => item.type === "site").length ?? 0} 个收藏`}
+            </span>
+          </div>
+          {(view === "tabs" || term) && (
+            <section id="open-tabs" aria-label="已打开的标签页">
+              <div className="section-heading">
+                <h2>
+                  {term ? "匹配的标签页" : "按网站浏览"}{" "}
+                  <span className="section-count">{matchingTabs.length}</span>
+                </h2>
+                <label className="window-filter">
+                  <input
+                    type="checkbox"
+                    checked={currentWindowOnly}
+                    onChange={(event) => setCurrentWindowOnly(event.target.checked)}
+                  />
+                  仅当前窗口
+                </label>
+              </div>
+              {!extension && <p className="empty">标签页功能需在 Chrome 扩展中使用。</p>}
+              {tabsError && <p role="status">无法读取标签页：{tabsError}</p>}
+              {extension && !tabsError && !matchingTabs.length && (
+                <p className="empty">{term ? "没有匹配的标签页。" : "没有其他打开的标签页。"}</p>
+              )}
+              <div className="tab-groups">
+                {[...groups].map(([host, items]) => (
+                  <article className="tab-group" key={host}>
+                    <div className="tab-group-heading">
+                      <span className="domain-mark" aria-hidden="true">
+                        {host
+                          .replace(/^www\./, "")
+                          .slice(0, 1)
+                          .toUpperCase()}
+                      </span>
+                      <h3 title={host}>{host}</h3>
+                      <span className="count-badge" aria-label={`${items.length} 个标签页`}>
+                        {items.length}
+                      </span>
+                    </div>
+                    {(term || expanded.includes(host) ? items : items.slice(0, 8)).map((tab) => (
+                      <button
+                        type="button"
+                        className="tab-result result"
+                        key={tab.id}
+                        title={tab.url}
+                        onClick={() => switchTab(tab)}
+                      >
+                        <span className="tab-title">
+                          <strong>{tab.title || tab.url || "未命名标签页"}</strong>
+                          <span className="tab-jump" aria-hidden="true">
+                            ↗
+                          </span>
+                        </span>
+                        <span className="tab-address">
+                          {tab.url?.replace(/^[a-z-]+:\/\//, "") || "地址不可用"}
+                        </span>
+                        <span className="tab-status">
+                          <span>
+                            {tab.windowId === windowId ? "当前窗口" : `窗口 ${tab.windowId}`}
+                          </span>
+                          {tab.pinned && <span className="status-tag">固定</span>}
+                          {tab.audible && <span className="status-tag playing">正在播放</span>}
+                          {state?.nodes.some(
+                            (item) => item.type === "site" && item.url === tab.url,
+                          ) && <span className="status-tag">已收藏</span>}
+                        </span>
+                      </button>
+                    ))}
+                    {!term && items.length > 8 && (
+                      <button
+                        type="button"
+                        className="action expand-group"
+                        aria-expanded={expanded.includes(host)}
+                        onClick={() =>
+                          setExpanded((previous) =>
+                            previous.includes(host)
+                              ? previous.filter((item) => item !== host)
+                              : [...previous, host],
+                          )
+                        }
+                      >
+                        {expanded.includes(host) ? "收起" : `展开剩余 ${items.length - 8} 页`}
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
           <section
             id="favorites-section"
             aria-labelledby="favorites-title"
-            hidden={!favorites.length}
+            hidden={view !== "favorites" || !favorites.length}
           >
             <div className="section-heading">
-              <h2 id="favorites-title">常用入口</h2>
+              <h2 id="favorites-title">
+                常用入口 <span className="section-count">{favorites.length}</span>
+              </h2>
             </div>
             <div id="favorites" className="cards favorites">
               {cards(favorites, "favorites")}
             </div>
           </section>
-          <section className="navigation" aria-label="我的收藏">
+          <section
+            className="navigation"
+            aria-label="我的收藏"
+            hidden={view !== "favorites" && !term}
+          >
             <div className="section-heading">
               <nav id="breadcrumbs" aria-label="文件夹路径">
                 {crumbs.map((crumb, index) => (
