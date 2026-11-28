@@ -15,7 +15,7 @@
 
 ## 验证
 
-- 依赖安装用 `npm ci`；静态检查用 `npm run check`。
+- 依赖安装用 `npm ci`；静态检查用 `npm run check`；提交钩子由 `hk.pkl` 管理（运行 `hk install` 安装，只读全量检查用 `hk check --all`）。
 - 单元测试：根目录运行 `npm test`；持续监听用 `npm run test:watch`。Vite+ 内置 Vitest 复用工作台配置，数据与后台测试运行在 Node 环境，React Hook 测试通过 jsdom 和 React Testing Library 运行。
 - 类型与构建：根目录运行 `npm run build`；开发预览用 `npm run dev`，构建预览用 `npm run preview`。HTML 预览不能验证扩展 API。
 - 浏览器：`npm run test:browser`，需 `agent-browser` 和 Chromium 或 Chrome for Testing，日常用的品牌版 Chrome 不能用于本测试（原因见「决策」）；可用 `WORKSPACE_CHROMIUM` 覆盖浏览器路径，`WORKSPACE_SCREENSHOT` 指定截图。使用独立临时配置，不连接日常浏览器。回归测试和自动截图必须无头运行，不抢桌面焦点；agent-browser 加载扩展会默认强制有窗口模式，因此启动参数显式传 `--args "--headless=new"`，测试检查 `HeadlessChrome` 标识，不能静默回退到有窗口模式。whytab 无内容脚本；未来加入内容脚本时须重新验证无头兼容性，需要有窗口验收时先征得用户同意。
