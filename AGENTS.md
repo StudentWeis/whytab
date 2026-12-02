@@ -1,6 +1,6 @@
 # whytab
 
-个人自用的 Chromium 新标签页扩展，独立 private 仓库，只在本地检查；GitHub 用于同步备份，不维护 README、Issue、PR 或 CI。文档自然段和列表正文不按列宽硬换行。
+Chromium 新标签页扩展，分支、提交、PR 与合并遵循 [contribution-flow](.agents/skills/contribution-flow/SKILL.md)。文档自然段和列表正文不按列宽硬换行。
 
 ## 设计边界
 
