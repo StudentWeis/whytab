@@ -1,3 +1,9 @@
 node_modules/
 dist/
 .DS_Store
+
+/.worktrees/
+.env
+.env.*
+!.env.example
+!.env.*.example
